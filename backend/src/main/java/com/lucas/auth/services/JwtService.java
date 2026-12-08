@@ -7,11 +7,16 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.stream.Collectors;
 
 @Service
 public class JwtService {
+
+  static final Duration ACCESS_TOKEN_TTL = Duration.ofMinutes(5);
+  private static final Duration REFRESH_TOKEN_TTL = Duration.ofHours(24);
+  private static final String ISSUER = "auth-service-api";
 
   private final JwtEncoder jwtEncoder;
 
@@ -20,35 +25,27 @@ public class JwtService {
   }
 
   public String generateAccessToken(User user) {
-    Instant now = Instant.now();
-    long expiresIn = 300L;
-
     String scope = user.getRoles().stream()
         .map(Role::getName)
         .collect(Collectors.joining(" "));
 
-    JwtClaimsSet claims = JwtClaimsSet.builder()
-        .issuer("auth-service-api")
-        .subject(user.getId().toString())
-        .issuedAt(now)
-        .expiresAt(now.plusSeconds(expiresIn))
-        .claim("scope", scope)
-        .build();
-
-    return jwtEncoder.encode(JwtEncoderParameters.from(claims)).getTokenValue();
+    return encode(claimsFor(user, ACCESS_TOKEN_TTL).claim("scope", scope));
   }
 
   public String generateRefreshToken(User user) {
-    Instant now = Instant.now();
-    long expiresIn = 3600L * 24; // 24 hours
+    return encode(claimsFor(user, REFRESH_TOKEN_TTL));
+  }
 
-    JwtClaimsSet claims = JwtClaimsSet.builder()
-        .issuer("auth-service-api")
+  private JwtClaimsSet.Builder claimsFor(User user, Duration timeToLive) {
+    Instant now = Instant.now();
+    return JwtClaimsSet.builder()
+        .issuer(ISSUER)
         .subject(user.getId().toString())
         .issuedAt(now)
-        .expiresAt(now.plusSeconds(expiresIn))
-        .build();
+        .expiresAt(now.plus(timeToLive));
+  }
 
-    return jwtEncoder.encode(JwtEncoderParameters.from(claims)).getTokenValue();
+  private String encode(JwtClaimsSet.Builder claims) {
+    return jwtEncoder.encode(JwtEncoderParameters.from(claims.build())).getTokenValue();
   }
 }

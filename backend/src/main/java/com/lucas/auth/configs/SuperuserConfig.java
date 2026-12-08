@@ -4,47 +4,48 @@ import com.lucas.auth.entities.RoleType;
 import com.lucas.auth.entities.User;
 import com.lucas.auth.repositories.RoleRepository;
 import com.lucas.auth.repositories.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Set;
 
+/** Seeds a superuser with a well-known password. For local development only. */
 @Configuration
 public class SuperuserConfig implements CommandLineRunner {
 
+  private static final Logger log = LoggerFactory.getLogger(SuperuserConfig.class);
+  private static final String USERNAME = "superuser";
+  private static final String EMAIL = "superuser@email.com";
+  private static final String PASSWORD = "123";
+
   private final RoleRepository roleRepository;
-
   private final UserRepository userRepository;
-
-  private final BCryptPasswordEncoder bCryptPasswordEncoder;
+  private final PasswordEncoder passwordEncoder;
 
   public SuperuserConfig(RoleRepository roleRepository, UserRepository userRepository,
-      BCryptPasswordEncoder bCryptPasswordEncoder) {
+      PasswordEncoder passwordEncoder) {
     this.roleRepository = roleRepository;
     this.userRepository = userRepository;
-    this.bCryptPasswordEncoder = bCryptPasswordEncoder;
+    this.passwordEncoder = passwordEncoder;
   }
 
   @Override
   @Transactional
-  public void run(String... args) throws Exception {
-    var roleSuperuser = roleRepository.findByName(RoleType.SUPERUSER.name());
+  public void run(String... args) {
+    if (userRepository.findByUsername(USERNAME).isPresent()) {
+      log.info("Superuser already exists");
+      return;
+    }
 
-    var userAdmin = userRepository.findByUsername("superuser");
-
-    userAdmin.ifPresentOrElse(
-        (user) -> {
-          System.out.println("THE SUPERUSER ALREADY EXISTS");
-        },
-        () -> {
-          var user = new User();
-          user.setUsername("superuser");
-          user.setEmail("superuser@email.com");
-          user.setPassword(bCryptPasswordEncoder.encode("123"));
-          user.setRoles(Set.of(roleSuperuser));
-          userRepository.save(user);
-        });
+    var user = new User();
+    user.setUsername(USERNAME);
+    user.setEmail(EMAIL);
+    user.setPassword(passwordEncoder.encode(PASSWORD));
+    user.setRoles(Set.of(roleRepository.findByName(RoleType.SUPERUSER.name())));
+    userRepository.save(user);
   }
 }

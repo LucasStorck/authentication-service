@@ -1,11 +1,5 @@
 package com.lucas.auth.configs;
 
-import com.nimbusds.jose.jwk.JWK;
-import com.nimbusds.jose.jwk.JWKSet;
-import com.nimbusds.jose.jwk.RSAKey;
-import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
-
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -16,17 +10,8 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtEncoder;
-import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
-import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-
-import java.security.KeyFactory;
-import java.security.interfaces.RSAPrivateKey;
-import java.security.interfaces.RSAPublicKey;
-import java.security.spec.PKCS8EncodedKeySpec;
-import java.security.spec.X509EncodedKeySpec;
 
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -34,19 +19,12 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import java.util.Base64;
 import java.util.List;
 
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
-
-  @Value("${jwt.public-key}")
-  private String publicKey;
-
-  @Value("${jwt.private-key}")
-  private String privateKey;
 
   @Bean
   public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception {
@@ -56,7 +34,7 @@ public class SecurityConfig {
             .requestMatchers(HttpMethod.POST, "/api/refresh").permitAll()
             .requestMatchers(HttpMethod.POST, "/api/user").permitAll()
             .requestMatchers("/swagger-ui.html", "/v3/api-docs/**", "/swagger-ui/**").permitAll()
-            // Without this, ResponseStatusException/validation errors are forwarded to
+            // Without this, validation and other unhandled errors are forwarded to
             // /error, which then requires auth and turns every 4xx into a 401.
             .requestMatchers("/error").permitAll()
             .anyRequest().authenticated())
@@ -84,53 +62,8 @@ public class SecurityConfig {
     return source;
   }
 
-  public RSAPublicKey getPublicKey() {
-    try {
-      String cleanKey = publicKey
-          .replace("-----BEGIN PUBLIC KEY-----", "")
-          .replace("-----END PUBLIC KEY-----", "")
-          .replaceAll("\\s+", "");
-      byte[] keyBytes = java.util.Base64.getDecoder().decode(cleanKey);
-      KeyFactory keyFactory = KeyFactory.getInstance("RSA");
-      return (RSAPublicKey) keyFactory.generatePublic(new X509EncodedKeySpec(keyBytes));
-    } catch (Exception e) {
-      throw new RuntimeException("Erro ao carregar chave pública", e);
-    }
-  }
-
   @Bean
-  public RSAPrivateKey getPrivateKey() {
-    try {
-      String cleanKey = privateKey
-          .replace("-----BEGIN PRIVATE KEY-----", "")
-          .replace("-----END PRIVATE KEY-----", "")
-          .replaceAll("\\s+", "");
-      var decoder = Base64.getDecoder().decode(cleanKey);
-      var keyFactory = KeyFactory.getInstance("RSA");
-      return (RSAPrivateKey) keyFactory.generatePrivate(new PKCS8EncodedKeySpec(decoder));
-    } catch (Exception e) {
-      throw new RuntimeException("Erro ao carregar chave privada", e);
-    }
-  }
-
-  @Bean
-  public JwtEncoder jwtEncoder() {
-    try {
-      JWK jwk = new RSAKey.Builder(getPublicKey()).privateKey(getPrivateKey()).build();
-      var jwks = new ImmutableJWKSet<>(new JWKSet(jwk));
-      return new NimbusJwtEncoder(jwks);
-    } catch (Exception e) {
-      throw new RuntimeException("Erro ao carregar chave privada", e);
-    }
-  }
-
-  @Bean
-  public JwtDecoder jwtDecoder() {
-    return NimbusJwtDecoder.withPublicKey(getPublicKey()).build();
-  }
-
-  @Bean
-  public BCryptPasswordEncoder bCryptPasswordEncoder() {
+  public PasswordEncoder passwordEncoder() {
     return new BCryptPasswordEncoder();
   }
 }

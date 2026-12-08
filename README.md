@@ -190,7 +190,7 @@ backend/src/main/java/com/lucas/auth/
 ├── entities/        JPA entities
 ├── exceptions/       Global exception handling
 ├── repositories/    Spring Data JPA repositories
-└── services/        JWT issuing, UserDetailsService
+└── services/        Business rules (auth, users, access policy), JWT issuing, UserDetailsService
 
 frontend/src/
 ├── core/            API client (JWT), auth context, route guard
