@@ -43,6 +43,9 @@ public class AuthService {
 
   public LoginResponseDto refresh(RefreshRequestDto request) {
     Jwt jwt = decodeRefreshToken(request.refreshToken());
+    if (!jwtService.isRefreshToken(jwt)) {
+      throw new BadCredentialsException("Invalid refresh token");
+    }
 
     User user = userRepository.findById(UUID.fromString(jwt.getSubject()))
         .orElseThrow(() -> new BadCredentialsException("User not found"));

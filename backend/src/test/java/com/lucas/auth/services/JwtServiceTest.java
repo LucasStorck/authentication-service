@@ -53,6 +53,7 @@ public class JwtServiceTest {
 
     assertThat(jwt.getSubject()).isEqualTo(user.getId().toString());
     assertThat(jwt.getClaimAsString("scope")).isEqualTo("USER");
+    assertThat(jwtService.isRefreshToken(jwt)).isFalse();
     assertThat(jwt.getClaimAsString("iss")).isEqualTo("auth-service-api");
     assertThat(Duration.between(jwt.getIssuedAt(), jwt.getExpiresAt())).isEqualTo(Duration.ofMinutes(5));
   }
@@ -63,6 +64,7 @@ public class JwtServiceTest {
 
     assertThat(jwt.getSubject()).isEqualTo(user.getId().toString());
     assertThat(jwt.getClaims()).doesNotContainKey("scope");
+    assertThat(jwtService.isRefreshToken(jwt)).isTrue();
     assertThat(Duration.between(jwt.getIssuedAt(), jwt.getExpiresAt())).isEqualTo(Duration.ofHours(24));
   }
 }

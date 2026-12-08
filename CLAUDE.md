@@ -33,7 +33,7 @@ Everything: `docker compose up -d --build` (copy `.env.example` to `.env` first;
 ## Architecture notes
 
 - Backend package root: `com.lucas.auth` with `configs/`, `controllers/`, `dtos/`, `entities/`, `exceptions/`, `repositories/`, `services/`.
-- Access tokens (5 min) carry roles in a `scope` claim and are validated statelessly; refresh tokens (24h) carry only identity. Roles: `USER`, `SUPERUSER`. Owner-or-`SUPERUSER` checks use `@PreAuthorize`.
+- Access tokens (5 min) carry roles in a `scope` claim and are validated statelessly; refresh tokens (24h) carry only identity. `/api/refresh` only accepts tokens with `token_use=refresh`. Roles: `USER`, `SUPERUSER`. Owner-or-`SUPERUSER` checks use `@PreAuthorize`.
 - Entities are never exposed through the API; always go through DTO records.
 - Schema changes go through Liquibase changelogs, never `ddl-auto`.
 - Public endpoints: `POST /api/user`, `POST /api/login`, `POST /api/refresh` (and `/error`). Frontend `src/core/api.ts` keeps the same list in `PUBLIC_URLS` — update both together.
