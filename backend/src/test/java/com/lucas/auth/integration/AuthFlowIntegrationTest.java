@@ -80,4 +80,15 @@ public class AuthFlowIntegrationTest extends AbstractIntegrationTest{
         .content(json(Map.of("refreshToken", "not-a-jwt"))))
       .andExpect(status().isUnauthorized());
   }
+
+  @Test
+  void refreshWithAccessTokenIsUnauthorized() throws Exception {
+    String username = uniqueName();
+    register(username, "secret123");
+    String accessToken = login(username, "secret123").get("accessToken").asText();
+
+    mockMvc.perform(post("/api/refresh").contentType(MediaType.APPLICATION_JSON)
+        .content(json(Map.of("refreshToken", accessToken))))
+      .andExpect(status().isUnauthorized());
+  }
 }

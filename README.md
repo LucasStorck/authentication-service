@@ -88,7 +88,8 @@ Access tokens (5 min TTL) carry the user's roles in a `scope` claim and are
 validated on every request by Spring Security's resource server filter, so no
 database lookup is needed to authorize a request. Refresh tokens (24h TTL)
 only carry the user's identity; exchanging one for a new access token still
-requires that the user exists.
+requires that the user exists. A `token_use` claim (`access` or `refresh`)
+tells them apart, and `/api/refresh` rejects anything but a refresh token.
 
 ## API
 
@@ -190,7 +191,7 @@ backend/src/main/java/com/lucas/auth/
 ├── entities/        JPA entities
 ├── exceptions/       Global exception handling
 ├── repositories/    Spring Data JPA repositories
-└── services/        JWT issuing, UserDetailsService
+└── services/        Business rules (auth, users, access policy), JWT issuing, UserDetailsService
 
 frontend/src/
 ├── core/            API client (JWT), auth context, route guard
