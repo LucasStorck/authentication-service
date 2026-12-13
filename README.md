@@ -142,6 +142,9 @@ credentials and the two key files generated above.
 cp .env.example .env
 ```
 
+Each key can go on a single line, markers included (whitespace and line breaks
+inside the PEM are ignored), e.g. with `tr -d '\r\n' < app.pub`.
+
 ### 3a. Run with Docker Compose
 
 ```bash
@@ -151,6 +154,10 @@ docker compose up -d --build
 This starts Postgres, the API and the web UI together; migrations run
 automatically on startup. The UI is served at http://localhost:4200 and proxies
 `/api` to the backend.
+
+Compose refuses to start if `POSTGRES_USER`, `POSTGRES_PASSWORD` or the JWT keys
+are missing from `.env`, and the API waits for the database healthcheck before
+starting.
 
 ### 3b. Run without Docker
 
