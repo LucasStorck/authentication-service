@@ -15,7 +15,7 @@ Monorepo for a standalone authentication/authorization service:
 Backend (from `backend/`):
 
 ```bash
-./mvnw spring-boot:run   # needs Postgres + env vars from .env exported
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev   # needs Postgres + env vars from .env exported
 ./mvnw test
 ```
 
@@ -39,7 +39,7 @@ Everything: `docker compose up -d --build` (copy `.env.example` to `.env` first;
 - Public endpoints: `POST /api/user`, `POST /api/login`, `POST /api/refresh` (and `/error`). Frontend `src/core/api.ts` keeps the same list in `PUBLIC_URLS` — update both together.
 - Frontend: `src/core/api.ts` (fetch wrapper, token storage, 401 handler), `src/core/auth.tsx` (context), `src/core/RequireAuth.tsx` (route guard), `src/pages/*`. Use `@/` for imports from `src`.
 - Add UI components with `npx shadcn@latest add https://neobrutalism.dev/r/<component>.json`. Style with Tailwind utilities only; no SCSS/CSS modules.
-- The seeded `superuser` account (`SuperuserConfig`) is for local dev only.
+- The seeded `superuser` account (`SuperuserConfig`) only exists under the `dev` and `test` Spring profiles (`.env.example` sets `SPRING_PROFILES_ACTIVE=dev`; integration tests log in as it).
 
 ## Conventions
 
