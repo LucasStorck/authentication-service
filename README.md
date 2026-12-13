@@ -166,7 +166,7 @@ variables from `.env` into your shell, then:
 
 ```bash
 cd backend
-./mvnw spring-boot:run
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
 And, in another terminal, the frontend (dev server with `/api` proxied to
@@ -180,11 +180,16 @@ npm start
 
 ### Default superuser
 
-On first startup, a `superuser` account is seeded (see
+With the `dev` Spring profile active, a `superuser` account is seeded on first
+startup (see
 [`SuperuserConfig`](backend/src/main/java/com/lucas/auth/configs/SuperuserConfig.java))
 with a hardcoded password, purely to have a `SUPERUSER` account to test
-admin-only endpoints with locally. Never do this in anything beyond a local
-dev environment.
+admin-only endpoints with locally. `.env.example` sets
+`SPRING_PROFILES_ACTIVE=dev`; without that profile nothing is seeded. Never
+enable `dev` beyond your own machine.
+
+The seed only creates the account; turning the profile off later doesn't delete
+it from an existing database.
 
 ## Project structure
 

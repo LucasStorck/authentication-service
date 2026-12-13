@@ -8,13 +8,18 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Set;
 
-/** Seeds a superuser with a well-known password. For local development only. */
+/**
+ * Seeds a superuser with a well-known password. Only active with the {@code dev} profile (local
+ * development) and {@code test} (integration tests), so it never runs by default.
+ */
 @Configuration
+@Profile({"dev", "test"})
 public class SuperuserConfig implements CommandLineRunner {
 
   private static final Logger log = LoggerFactory.getLogger(SuperuserConfig.class);
@@ -47,5 +52,6 @@ public class SuperuserConfig implements CommandLineRunner {
     user.setPassword(passwordEncoder.encode(PASSWORD));
     user.setRoles(Set.of(roleRepository.findByName(RoleType.SUPERUSER.name())));
     userRepository.save(user);
+    log.warn("Seeded '{}' with a well-known password (dev/test profile only)", USERNAME);
   }
 }
