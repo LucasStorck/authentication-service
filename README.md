@@ -89,7 +89,9 @@ validated on every request by Spring Security's resource server filter, so no
 database lookup is needed to authorize a request. Refresh tokens (24h TTL)
 only carry the user's identity; exchanging one for a new access token still
 requires that the user exists. A `token_use` claim (`access` or `refresh`)
-tells them apart, and `/api/refresh` rejects anything but a refresh token.
+tells them apart and is checked when a token is decoded: protected endpoints
+reject refresh tokens with 401, and `/api/refresh` rejects anything but a
+refresh token.
 
 ## API
 

@@ -1,13 +1,18 @@
 package com.lucas.auth.configs;
 
+import com.lucas.auth.services.JwtService;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 
@@ -19,7 +24,7 @@ import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.Base64;
 
-/** Loads the RSA key pair and exposes the JWT encoder and decoder. */
+/** Loads the RSA key pair and exposes the JWT encoder and the access/refresh decoders. */
 @Configuration
 public class JwtConfig {
 
@@ -38,9 +43,26 @@ public class JwtConfig {
     return new NimbusJwtEncoder(new ImmutableJWKSet<>(new JWKSet(jwk)));
   }
 
+  /** Used by the resource server: only access tokens may authenticate API calls. */
   @Bean
+  @Primary
   public JwtDecoder jwtDecoder() {
-    return NimbusJwtDecoder.withPublicKey(publicKey).build();
+    return decoderFor(JwtService.ACCESS_TOKEN_USE);
+  }
+
+  /** Used by {@code /api/refresh}: only refresh tokens may be exchanged. */
+  @Bean
+  public JwtDecoder refreshTokenDecoder() {
+    return decoderFor(JwtService.REFRESH_TOKEN_USE);
+  }
+
+  // Both token kinds are signed with the same key, so the signature alone can't tell them apart.
+  private JwtDecoder decoderFor(String tokenUse) {
+    var decoder = NimbusJwtDecoder.withPublicKey(publicKey).build();
+    decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+        JwtValidators.createDefault(),
+        new JwtClaimValidator<String>(JwtService.TOKEN_USE_CLAIM, tokenUse::equals)));
+    return decoder;
   }
 
   private static RSAPublicKey parsePublicKey(String pem) {

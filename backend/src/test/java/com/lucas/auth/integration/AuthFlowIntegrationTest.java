@@ -1,6 +1,7 @@
 package com.lucas.auth.integration;
 
 import static org.hamcrest.Matchers.notNullValue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -89,6 +90,17 @@ public class AuthFlowIntegrationTest extends AbstractIntegrationTest{
 
     mockMvc.perform(post("/api/refresh").contentType(MediaType.APPLICATION_JSON)
         .content(json(Map.of("refreshToken", accessToken))))
+      .andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void refreshTokenCannotAuthenticateApiCalls() throws Exception {
+    String username = uniqueName();
+    register(username, "secret123");
+    String refreshToken = login(username, "secret123").get("refreshToken").asText();
+
+    mockMvc.perform(get("/api/user/" + username)
+        .header("Authorization", bearer(refreshToken)))
       .andExpect(status().isUnauthorized());
   }
 }
